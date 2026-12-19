@@ -1,33 +1,46 @@
-﻿using DAL;
+global using BUS.Interfaces;
+global using DAL.Entities;
+global using static BUS.Constants.BusinessConstants;
+global using static GUI.Ui;
+using System.Globalization;
+using BUS;
+using DAL.Repositories.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace GUI
+namespace GUI;
+
+internal static class Program
 {
-    internal static class Program
+    [STAThread]
+    static void Main()
     {
-        public static IServiceProvider ServiceProvider { get; private set; } = null!;
-
-        [STAThread]
-        static void Main()
+        ApplicationConfiguration.Initialize();
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("vi-VN");
+        using var services = Configure();
+        using var login = new LoginForm(services.GetRequiredService<IStaffService>());
+        login.SignedIn += staff =>
         {
-            ApplicationConfiguration.Initialize();
+            login.Hide();
+            using var main = new MainForm(services.GetRequiredService<Cafe>(), staff);
+            main.ShowDialog();
+            if (main.SignedOut) login.ResetLogin();
+            else login.Close();
+        };
+        Application.Run(login);
+    }
 
-            // Cấu hình Dependency Injection (DI) Container
-            var services = new ServiceCollection();
-
-            // Đăng ký tầng Data Access Layer (DbContext, Repositories, UnitOfWork)
-            services.AddDataAccessLayer();
-
-            // TODO (Nhóm BUS): Đăng ký các Service của tầng BUS tại đây
-            // services.AddBusinessLayer();
-
-            // Đăng ký các Form của tầng GUI
-            services.AddTransient<Form1>();
-
-            ServiceProvider = services.BuildServiceProvider();
-
-            var mainForm = ServiceProvider.GetRequiredService<Form1>();
-            Application.Run(mainForm);
-        }
+    internal static ServiceProvider Configure()
+    {
+        var services = new ServiceCollection();
+        // Một phiên cho một lần chạy thử. Không khởi tạo DbContext hoặc truy cập MySQL.
+        services.AddSingleton<DemoStore>();
+        services.AddSingleton<IUnitOfWork>(p => p.GetRequiredService<DemoStore>());
+        services.AddBusinessLayer();
+        services.AddScoped<Cafe>();
+        return services.BuildServiceProvider();
     }
 }
+
+internal sealed record Cafe(IGameCategoryService Categories, IBoardGameService Games,
+    IGameBoxService Boxes, IMemberService Members, IImportTicketService Imports,
+    IRentalService Rentals, IReportService Reports, DemoStore Demo);
