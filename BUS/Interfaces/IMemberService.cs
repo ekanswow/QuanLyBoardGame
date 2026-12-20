@@ -4,11 +4,11 @@ namespace BUS.Interfaces
 {
     public interface IMemberService
     {
-        List<Member> GetAll();
-        Member? GetById(string maTheThanhVien);
-        List<Member> Search(string? keyword, string? hangThe = null);
-        void Add(Member member);
-        void Update(Member member);
-        void Delete(string maTheThanhVien);
+        Task<List<Member>> GetAllAsync();
+        Task<Member?> GetByIdAsync(string maTheThanhVien);
+        Task<List<Member>> SearchAsync(string? keyword, string? hangThe = null);
+        Task AddAsync(Member member);
+        Task UpdateAsync(Member member);
+        Task DeleteAsync(string maTheThanhVien);
     }
 }

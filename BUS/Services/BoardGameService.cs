@@ -8,29 +8,29 @@ namespace BUS.Services
 {
     public class BoardGameService(IUnitOfWork unitOfWork) : IBoardGameService
     {
-        public List<BoardGame> GetAll() => unitOfWork.BoardGames.GetAllWithDetails();
+        public Task<List<BoardGame>> GetAllAsync() => unitOfWork.BoardGames.GetAllWithDetailsAsync();
 
-        public BoardGame? GetById(string maTuaGame)
+        public Task<BoardGame?> GetByIdAsync(string maTuaGame)
         {
             if (string.IsNullOrWhiteSpace(maTuaGame))
-                return null;
+                return Task.FromResult<BoardGame?>(null);
 
-            return unitOfWork.BoardGames.GetByIdWithDetails(maTuaGame.Trim());
+            return unitOfWork.BoardGames.GetByIdWithDetailsAsync(maTuaGame.Trim());
         }
 
-        public List<BoardGame> GetByCategory(string maTheLoai)
+        public Task<List<BoardGame>> GetByCategoryAsync(string maTheLoai)
         {
             if (string.IsNullOrWhiteSpace(maTheLoai))
-                return [];
+                return Task.FromResult<List<BoardGame>>([]);
 
-            return unitOfWork.BoardGames.GetByCategory(maTheLoai.Trim());
+            return unitOfWork.BoardGames.GetByCategoryAsync(maTheLoai.Trim());
         }
 
-        public List<BoardGame> Search(string? keyword, string? maTheLoai = null)
+        public async Task<List<BoardGame>> SearchAsync(string? keyword, string? maTheLoai = null)
         {
             var list = string.IsNullOrWhiteSpace(maTheLoai)
-                ? unitOfWork.BoardGames.GetAllWithDetails()
-                : unitOfWork.BoardGames.GetByCategory(maTheLoai.Trim());
+                ? await unitOfWork.BoardGames.GetAllWithDetailsAsync()
+                : await unitOfWork.BoardGames.GetByCategoryAsync(maTheLoai.Trim());
 
             if (string.IsNullOrWhiteSpace(keyword))
                 return list;
@@ -44,40 +44,39 @@ namespace BUS.Services
                 .ToList();
         }
 
-        public void Add(BoardGame boardGame)
+        public Task AddAsync(BoardGame boardGame)
         {
             EntityValidator.Validate(boardGame);
             boardGame.MaTuaGame = boardGame.MaTuaGame.Trim();
             boardGame.TenTuaGame = boardGame.TenTuaGame.Trim();
             boardGame.MaTheLoai = boardGame.MaTheLoai.Trim();
 
-            TransactionHelper.Execute(unitOfWork, () =>
+            return TransactionHelper.ExecuteAsync(unitOfWork, async () =>
             {
-                if (unitOfWork.GameCategories.GetById(boardGame.MaTheLoai) is null)
+                if (await unitOfWork.GameCategories.GetByIdAsync(boardGame.MaTheLoai) is null)
                     throw new InvalidOperationException($"Mã thể loại '{boardGame.MaTheLoai}' không tồn tại.");
 
-                if (unitOfWork.BoardGames.GetById(boardGame.MaTuaGame) is not null)
+                if (await unitOfWork.BoardGames.GetByIdAsync(boardGame.MaTuaGame) is not null)
                     throw new InvalidOperationException($"Mã tựa game '{boardGame.MaTuaGame}' đã tồn tại.");
 
-                // Số lượng hộp game chỉ tăng thông qua phiếu nhập kho
                 boardGame.SoLuong = 0;
                 unitOfWork.BoardGames.Add(boardGame);
             });
         }
 
-        public void Update(BoardGame boardGame)
+        public Task UpdateAsync(BoardGame boardGame)
         {
             EntityValidator.Validate(boardGame);
             boardGame.MaTuaGame = boardGame.MaTuaGame.Trim();
             boardGame.TenTuaGame = boardGame.TenTuaGame.Trim();
             boardGame.MaTheLoai = boardGame.MaTheLoai.Trim();
 
-            TransactionHelper.Execute(unitOfWork, () =>
+            return TransactionHelper.ExecuteAsync(unitOfWork, async () =>
             {
-                if (unitOfWork.GameCategories.GetById(boardGame.MaTheLoai) is null)
+                if (await unitOfWork.GameCategories.GetByIdAsync(boardGame.MaTheLoai) is null)
                     throw new InvalidOperationException($"Mã thể loại '{boardGame.MaTheLoai}' không tồn tại.");
 
-                var existing = unitOfWork.BoardGames.GetById(boardGame.MaTuaGame)
+                var existing = await unitOfWork.BoardGames.GetByIdAsync(boardGame.MaTuaGame)
                     ?? throw new InvalidOperationException($"Không tìm thấy tựa game '{boardGame.MaTuaGame}'.");
 
                 existing.TenTuaGame = boardGame.TenTuaGame;
@@ -89,19 +88,19 @@ namespace BUS.Services
             });
         }
 
-        public void Delete(string maTuaGame)
+        public Task DeleteAsync(string maTuaGame)
         {
             var id = EntityValidator.RequireNonEmpty(maTuaGame, "Mã tựa game");
 
-            TransactionHelper.Execute(unitOfWork, () =>
+            return TransactionHelper.ExecuteAsync(unitOfWork, async () =>
             {
-                var existing = unitOfWork.BoardGames.GetById(id)
+                var existing = await unitOfWork.BoardGames.GetByIdAsync(id)
                     ?? throw new InvalidOperationException($"Không tìm thấy tựa game '{id}'.");
 
-                if (unitOfWork.BoardGames.HasGameBoxes(id) || existing.SoLuong > 0)
+                if (await unitOfWork.BoardGames.HasGameBoxesAsync(id) || existing.SoLuong > 0)
                     throw new InvalidOperationException("Không thể xóa tựa game đã có hộp game nhập kho.");
 
-                if (unitOfWork.ImportTickets.GetByBoardGame(id).Count > 0)
+                if ((await unitOfWork.ImportTickets.GetByBoardGameAsync(id)).Count > 0)
                     throw new InvalidOperationException("Không thể xóa tựa game đã có lịch sử phiếu nhập.");
 
                 unitOfWork.BoardGames.Remove(existing);

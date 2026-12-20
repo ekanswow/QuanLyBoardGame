@@ -4,11 +4,11 @@ namespace BUS.Interfaces
 {
     public interface IGameBoxService
     {
-        List<GameBox> GetAll();
-        List<GameBox> GetByBoardGame(string maTuaGame);
-        List<GameBox> GetAvailableBoxes();
-        GameBox? GetById(string maHopGame);
-        void UpdateStatus(string maHopGame, string tinhTrangMoi);
-        void Delete(string maHopGame);
+        Task<List<GameBox>> GetAllAsync();
+        Task<List<GameBox>> GetByBoardGameAsync(string maTuaGame);
+        Task<List<GameBox>> GetAvailableBoxesAsync();
+        Task<GameBox?> GetByIdAsync(string maHopGame);
+        Task UpdateStatusAsync(string maHopGame, string tinhTrangMoi);
+        Task DeleteAsync(string maHopGame);
     }
 }

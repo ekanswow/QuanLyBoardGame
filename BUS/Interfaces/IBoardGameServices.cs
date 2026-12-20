@@ -4,12 +4,12 @@ namespace BUS.Interfaces
 {
     public interface IBoardGameService
     {
-        List<BoardGame> GetAll();
-        BoardGame? GetById(string maTuaGame);
-        List<BoardGame> GetByCategory(string maTheLoai);
-        List<BoardGame> Search(string? keyword, string? maTheLoai = null);
-        void Add(BoardGame boardGame);
-        void Update(BoardGame boardGame);
-        void Delete(string maTuaGame);
+        Task<List<BoardGame>> GetAllAsync();
+        Task<BoardGame?> GetByIdAsync(string maTuaGame);
+        Task<List<BoardGame>> GetByCategoryAsync(string maTheLoai);
+        Task<List<BoardGame>> SearchAsync(string? keyword, string? maTheLoai = null);
+        Task AddAsync(BoardGame boardGame);
+        Task UpdateAsync(BoardGame boardGame);
+        Task DeleteAsync(string maTuaGame);
     }
 }

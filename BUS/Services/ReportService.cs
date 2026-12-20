@@ -6,7 +6,7 @@ namespace BUS.Services
 {
     public class ReportService(IUnitOfWork unitOfWork) : IReportService
     {
-        public List<TopBoardGameDTO> GetTopRentedBoardGames(int topCount = 10, int? month = null, int? year = null)
+        public Task<List<TopBoardGameDTO>> GetTopRentedBoardGamesAsync(int topCount = 10, int? month = null, int? year = null)
         {
             if (topCount <= 0)
                 throw new ArgumentOutOfRangeException(nameof(topCount), "Số lượng top phải lớn hơn 0.");
@@ -17,15 +17,15 @@ namespace BUS.Services
             if (year is < 2000 or > 2100)
                 throw new ArgumentOutOfRangeException(nameof(year), "Năm thống kê không hợp lệ.");
 
-            return unitOfWork.RentalTickets.GetTopRentedBoardGames(topCount, month, year);
+            return unitOfWork.RentalTickets.GetTopRentedBoardGamesAsync(topCount, month, year);
         }
 
-        public List<OverdueMemberDTO> GetOverdueRentals(string? maTheThanhVien = null, string? hangThe = null)
+        public Task<List<OverdueMemberDTO>> GetOverdueRentalsAsync(string? maTheThanhVien = null, string? hangThe = null)
         {
             var memberId = string.IsNullOrWhiteSpace(maTheThanhVien) ? null : maTheThanhVien.Trim();
             var tier = string.IsNullOrWhiteSpace(hangThe) ? null : hangThe.Trim();
 
-            return unitOfWork.RentalTickets.GetOverdueRentals(memberId, tier);
+            return unitOfWork.RentalTickets.GetOverdueRentalsAsync(memberId, tier);
         }
     }
 }

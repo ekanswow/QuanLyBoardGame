@@ -9,25 +9,25 @@ namespace BUS.Services
 {
     public class ImportTicketService(IUnitOfWork unitOfWork) : IImportTicketService
     {
-        public List<ImportTicket> GetAll() => unitOfWork.ImportTickets.GetAllWithDetails();
+        public Task<List<ImportTicket>> GetAllAsync() => unitOfWork.ImportTickets.GetAllWithDetailsAsync();
 
-        public ImportTicket? GetById(string maPhieuNhap)
+        public Task<ImportTicket?> GetByIdAsync(string maPhieuNhap)
         {
             if (string.IsNullOrWhiteSpace(maPhieuNhap))
-                return null;
+                return Task.FromResult<ImportTicket?>(null);
 
-            return unitOfWork.ImportTickets.GetByIdWithDetails(maPhieuNhap.Trim());
+            return unitOfWork.ImportTickets.GetByIdWithDetailsAsync(maPhieuNhap.Trim());
         }
 
-        public List<ImportTicket> GetByBoardGame(string maTuaGame)
+        public Task<List<ImportTicket>> GetByBoardGameAsync(string maTuaGame)
         {
             if (string.IsNullOrWhiteSpace(maTuaGame))
-                return [];
+                return Task.FromResult<List<ImportTicket>>([]);
 
-            return unitOfWork.ImportTickets.GetByBoardGame(maTuaGame.Trim());
+            return unitOfWork.ImportTickets.GetByBoardGameAsync(maTuaGame.Trim());
         }
 
-        public void CreateImport(ImportTicket ticket)
+        public Task CreateImportAsync(ImportTicket ticket)
         {
             EntityValidator.Validate(ticket);
             ticket.MaPhieuNhap = ticket.MaPhieuNhap.Trim();
@@ -40,18 +40,18 @@ namespace BUS.Services
             if (ticket.DonGia < 0)
                 throw new InvalidOperationException("Đơn giá nhập không được âm.");
 
-            TransactionHelper.Execute(unitOfWork, () =>
+            return TransactionHelper.ExecuteAsync(unitOfWork, async () =>
             {
-                if (unitOfWork.ImportTickets.GetById(ticket.MaPhieuNhap) is not null)
+                if (await unitOfWork.ImportTickets.GetByIdAsync(ticket.MaPhieuNhap) is not null)
                     throw new InvalidOperationException($"Mã phiếu nhập '{ticket.MaPhieuNhap}' đã tồn tại.");
 
-                var boardGame = unitOfWork.BoardGames.GetById(ticket.MaTuaGame)
+                var boardGame = await unitOfWork.BoardGames.GetByIdAsync(ticket.MaTuaGame)
                     ?? throw new InvalidOperationException($"Không tìm thấy tựa game '{ticket.MaTuaGame}'.");
 
-                if (unitOfWork.Staffs.GetById(ticket.MaNhanVienNhap) is null)
+                if (await unitOfWork.Staffs.GetByIdAsync(ticket.MaNhanVienNhap) is null)
                     throw new InvalidOperationException($"Không tìm thấy nhân viên '{ticket.MaNhanVienNhap}'.");
 
-                var existingBoxes = unitOfWork.GameBoxes.GetByBoardGame(boardGame.MaTuaGame);
+                var existingBoxes = await unitOfWork.GameBoxes.GetByBoardGameAsync(boardGame.MaTuaGame);
                 int nextIndex = GetNextBoxIndex(boardGame.MaTuaGame, existingBoxes);
 
                 var newBoxes = new List<GameBox>(ticket.SoLuongNhap);
@@ -63,7 +63,7 @@ namespace BUS.Services
                         boxId = $"{boardGame.MaTuaGame}-{nextIndex:D2}";
                         nextIndex++;
                     }
-                    while (unitOfWork.GameBoxes.GetById(boxId) is not null);
+                    while (await unitOfWork.GameBoxes.GetByIdAsync(boxId) is not null);
 
                     newBoxes.Add(new GameBox
                     {

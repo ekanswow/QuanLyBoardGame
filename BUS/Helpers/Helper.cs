@@ -3,23 +3,23 @@
 namespace BUS.Helpers
 {
     /// <summary>
-    /// Hỗ trợ thực thi các thao tác nghiệp vụ trong một Transaction an toàn
+    /// Hỗ trợ thực thi các thao tác nghiệp vụ bất đồng bộ trong một Transaction an toàn
     /// </summary>
     internal static class TransactionHelper
     {
-        public static void Execute(IUnitOfWork unitOfWork, Action action)
+        public static async Task ExecuteAsync(IUnitOfWork unitOfWork, Func<Task> action)
         {
-            unitOfWork.BeginTransaction();
+            await unitOfWork.BeginTransactionAsync();
             try
             {
-                action();
-                unitOfWork.CommitTransaction();
+                await action();
+                await unitOfWork.CommitTransactionAsync();
             }
             catch (Exception original)
             {
                 try
                 {
-                    unitOfWork.RollbackTransaction();
+                    await unitOfWork.RollbackTransactionAsync();
                 }
                 catch (Exception rollback)
                 {
@@ -29,20 +29,20 @@ namespace BUS.Helpers
             }
         }
 
-        public static T Execute<T>(IUnitOfWork unitOfWork, Func<T> action)
+        public static async Task<T> ExecuteAsync<T>(IUnitOfWork unitOfWork, Func<Task<T>> action)
         {
-            unitOfWork.BeginTransaction();
+            await unitOfWork.BeginTransactionAsync();
             try
             {
-                var result = action();
-                unitOfWork.CommitTransaction();
+                var result = await action();
+                await unitOfWork.CommitTransactionAsync();
                 return result;
             }
             catch (Exception original)
             {
                 try
                 {
-                    unitOfWork.RollbackTransaction();
+                    await unitOfWork.RollbackTransactionAsync();
                 }
                 catch (Exception rollback)
                 {

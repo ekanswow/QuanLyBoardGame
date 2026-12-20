@@ -9,39 +9,39 @@ namespace BUS.Services
 {
     public class MemberService(IUnitOfWork unitOfWork) : IMemberService
     {
-        public List<Member> GetAll() => unitOfWork.Members.GetAll();
+        public Task<List<Member>> GetAllAsync() => unitOfWork.Members.GetAllAsync();
 
-        public Member? GetById(string maTheThanhVien)
+        public Task<Member?> GetByIdAsync(string maTheThanhVien)
         {
             if (string.IsNullOrWhiteSpace(maTheThanhVien))
-                return null;
+                return Task.FromResult<Member?>(null);
 
-            return unitOfWork.Members.GetById(maTheThanhVien.Trim());
+            return unitOfWork.Members.GetByIdAsync(maTheThanhVien.Trim());
         }
 
-        public List<Member> Search(string? keyword, string? hangThe = null) =>
-            unitOfWork.Members.Search(keyword, hangThe);
+        public Task<List<Member>> SearchAsync(string? keyword, string? hangThe = null) =>
+            unitOfWork.Members.SearchAsync(keyword, hangThe);
 
-        public void Add(Member member)
+        public Task AddAsync(Member member)
         {
             ValidateMember(member);
 
-            TransactionHelper.Execute(unitOfWork, () =>
+            return TransactionHelper.ExecuteAsync(unitOfWork, async () =>
             {
-                if (unitOfWork.Members.GetById(member.MaTheThanhVien) is not null)
+                if (await unitOfWork.Members.GetByIdAsync(member.MaTheThanhVien) is not null)
                     throw new InvalidOperationException($"Mã thẻ thành viên '{member.MaTheThanhVien}' đã tồn tại.");
 
                 unitOfWork.Members.Add(member);
             });
         }
 
-        public void Update(Member member)
+        public Task UpdateAsync(Member member)
         {
             ValidateMember(member);
 
-            TransactionHelper.Execute(unitOfWork, () =>
+            return TransactionHelper.ExecuteAsync(unitOfWork, async () =>
             {
-                var existing = unitOfWork.Members.GetById(member.MaTheThanhVien)
+                var existing = await unitOfWork.Members.GetByIdAsync(member.MaTheThanhVien)
                     ?? throw new InvalidOperationException($"Không tìm thấy hội viên '{member.MaTheThanhVien}'.");
 
                 existing.HoTen = member.HoTen;
@@ -52,16 +52,16 @@ namespace BUS.Services
             });
         }
 
-        public void Delete(string maTheThanhVien)
+        public Task DeleteAsync(string maTheThanhVien)
         {
             var id = EntityValidator.RequireNonEmpty(maTheThanhVien, "Mã thẻ thành viên");
 
-            TransactionHelper.Execute(unitOfWork, () =>
+            return TransactionHelper.ExecuteAsync(unitOfWork, async () =>
             {
-                var existing = unitOfWork.Members.GetById(id)
+                var existing = await unitOfWork.Members.GetByIdAsync(id)
                     ?? throw new InvalidOperationException($"Không tìm thấy hội viên '{id}'.");
 
-                if (unitOfWork.Members.HasRentalTickets(id))
+                if (await unitOfWork.Members.HasRentalTicketsAsync(id))
                     throw new InvalidOperationException("Không thể xóa hội viên đã phát sinh lịch sử thuê game.");
 
                 unitOfWork.Members.Remove(existing);

@@ -9,20 +9,20 @@ namespace BUS.Services
 {
     public class RentalService(IUnitOfWork unitOfWork) : IRentalService
     {
-        public List<RentalTicket> GetAll() => unitOfWork.RentalTickets.GetAllWithDetails();
+        public Task<List<RentalTicket>> GetAllAsync() => unitOfWork.RentalTickets.GetAllWithDetailsAsync();
 
-        public List<RentalTicket> GetActiveRentals() =>
-            unitOfWork.RentalTickets.GetByStatus(BusinessConstants.RentalStatus.DangThue);
+        public Task<List<RentalTicket>> GetActiveRentalsAsync() =>
+            unitOfWork.RentalTickets.GetByStatusAsync(BusinessConstants.RentalStatus.DangThue);
 
-        public RentalTicket? GetById(string maPhieuThue)
+        public Task<RentalTicket?> GetByIdAsync(string maPhieuThue)
         {
             if (string.IsNullOrWhiteSpace(maPhieuThue))
-                return null;
+                return Task.FromResult<RentalTicket?>(null);
 
-            return unitOfWork.RentalTickets.GetByIdWithDetails(maPhieuThue.Trim());
+            return unitOfWork.RentalTickets.GetByIdWithDetailsAsync(maPhieuThue.Trim());
         }
 
-        public RentalTicket CreateRental(
+        public Task<RentalTicket> CreateRentalAsync(
             string maPhieuThue,
             string maHopGame,
             string maTheThanhVien,
@@ -37,10 +37,10 @@ namespace BUS.Services
             }
 
             var now = DateTime.Now;
-            return CreateRentalInternal(maPhieuThue, maHopGame, maTheThanhVien, maNhanVienChoThue, now, now.Date.AddDays(rentalDays));
+            return CreateRentalInternalAsync(maPhieuThue, maHopGame, maTheThanhVien, maNhanVienChoThue, now, now.Date.AddDays(rentalDays));
         }
 
-        public RentalTicket CreateRental(
+        public Task<RentalTicket> CreateRentalAsync(
             string maPhieuThue,
             string maHopGame,
             string maTheThanhVien,
@@ -57,22 +57,22 @@ namespace BUS.Services
                     $"Hạn trả phải nằm trong khoảng {BusinessConstants.RentalRules.MinRentalDays} đến {BusinessConstants.RentalRules.MaxRentalDays} ngày kể từ ngày thuê.");
             }
 
-            return CreateRentalInternal(maPhieuThue, maHopGame, maTheThanhVien, maNhanVienChoThue, now, hanTra.Date);
+            return CreateRentalInternalAsync(maPhieuThue, maHopGame, maTheThanhVien, maNhanVienChoThue, now, hanTra.Date);
         }
 
-        public RentalTicket ReturnGameBox(string maPhieuThue, bool isDamaged = false, DateTime? returnDate = null)
+        public Task<RentalTicket> ReturnGameBoxAsync(string maPhieuThue, bool isDamaged = false, DateTime? returnDate = null)
         {
             var ticketId = EntityValidator.RequireNonEmpty(maPhieuThue, "Mã phiếu thuê");
 
-            return TransactionHelper.Execute(unitOfWork, () =>
+            return TransactionHelper.ExecuteAsync(unitOfWork, async () =>
             {
-                var ticket = unitOfWork.RentalTickets.GetById(ticketId)
+                var ticket = await unitOfWork.RentalTickets.GetByIdAsync(ticketId)
                     ?? throw new InvalidOperationException($"Không tìm thấy phiếu thuê '{ticketId}'.");
 
                 if (ticket.TinhTrang != BusinessConstants.RentalStatus.DangThue)
                     throw new InvalidOperationException($"Phiếu thuê '{ticketId}' đã được trả trước đó.");
 
-                var box = unitOfWork.GameBoxes.GetById(ticket.MaHopGame)
+                var box = await unitOfWork.GameBoxes.GetByIdAsync(ticket.MaHopGame)
                     ?? throw new InvalidOperationException($"Không tìm thấy hộp game '{ticket.MaHopGame}'.");
 
                 ticket.TinhTrang = BusinessConstants.RentalStatus.DaTra;
@@ -89,7 +89,7 @@ namespace BUS.Services
             });
         }
 
-        private RentalTicket CreateRentalInternal(
+        private Task<RentalTicket> CreateRentalInternalAsync(
             string maPhieuThue,
             string maHopGame,
             string maTheThanhVien,
@@ -114,28 +114,28 @@ namespace BUS.Services
             };
             EntityValidator.Validate(ticket);
 
-            return TransactionHelper.Execute(unitOfWork, () =>
+            return TransactionHelper.ExecuteAsync(unitOfWork, async () =>
             {
-                if (unitOfWork.RentalTickets.GetById(ticketId) is not null)
+                if (await unitOfWork.RentalTickets.GetByIdAsync(ticketId) is not null)
                     throw new InvalidOperationException($"Mã phiếu thuê '{ticketId}' đã tồn tại.");
 
-                if (unitOfWork.Members.GetById(memberId) is null)
+                if (await unitOfWork.Members.GetByIdAsync(memberId) is null)
                     throw new InvalidOperationException($"Không tìm thấy hội viên '{memberId}'.");
 
-                if (unitOfWork.Staffs.GetById(staffId) is null)
+                if (await unitOfWork.Staffs.GetByIdAsync(staffId) is null)
                     throw new InvalidOperationException($"Không tìm thấy nhân viên '{staffId}'.");
 
-                var box = unitOfWork.GameBoxes.GetById(boxId)
+                var box = await unitOfWork.GameBoxes.GetByIdAsync(boxId)
                     ?? throw new InvalidOperationException($"Không tìm thấy hộp game '{boxId}'.");
 
                 if (box.TinhTrang != BusinessConstants.GameBoxStatus.NguyenVen ||
-                    unitOfWork.GameBoxes.IsBeingRented(boxId))
+                    await unitOfWork.GameBoxes.IsBeingRentedAsync(boxId))
                 {
                     throw new InvalidOperationException(
                         $"Hộp game '{boxId}' hiện không sẵn sàng để cho thuê (tình trạng: {box.TinhTrang}).");
                 }
 
-                int activeCount = unitOfWork.RentalTickets.CountActiveRentals(memberId);
+                int activeCount = await unitOfWork.RentalTickets.CountActiveRentalsAsync(memberId);
                 if (activeCount >= BusinessConstants.RentalRules.MaxActiveBoxesPerMember)
                 {
                     throw new InvalidOperationException(

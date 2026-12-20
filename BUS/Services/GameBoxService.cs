@@ -9,27 +9,27 @@ namespace BUS.Services
 {
     public class GameBoxService(IUnitOfWork unitOfWork) : IGameBoxService
     {
-        public List<GameBox> GetAll() => unitOfWork.GameBoxes.GetAllWithBoardGame();
+        public Task<List<GameBox>> GetAllAsync() => unitOfWork.GameBoxes.GetAllWithBoardGameAsync();
 
-        public List<GameBox> GetByBoardGame(string maTuaGame)
+        public Task<List<GameBox>> GetByBoardGameAsync(string maTuaGame)
         {
             if (string.IsNullOrWhiteSpace(maTuaGame))
-                return [];
+                return Task.FromResult<List<GameBox>>([]);
 
-            return unitOfWork.GameBoxes.GetByBoardGame(maTuaGame.Trim());
+            return unitOfWork.GameBoxes.GetByBoardGameAsync(maTuaGame.Trim());
         }
 
-        public List<GameBox> GetAvailableBoxes() => unitOfWork.GameBoxes.GetAvailableBoxes();
+        public Task<List<GameBox>> GetAvailableBoxesAsync() => unitOfWork.GameBoxes.GetAvailableBoxesAsync();
 
-        public GameBox? GetById(string maHopGame)
+        public Task<GameBox?> GetByIdAsync(string maHopGame)
         {
             if (string.IsNullOrWhiteSpace(maHopGame))
-                return null;
+                return Task.FromResult<GameBox?>(null);
 
-            return unitOfWork.GameBoxes.GetByIdWithBoardGame(maHopGame.Trim());
+            return unitOfWork.GameBoxes.GetByIdWithBoardGameAsync(maHopGame.Trim());
         }
 
-        public void UpdateStatus(string maHopGame, string tinhTrangMoi)
+        public Task UpdateStatusAsync(string maHopGame, string tinhTrangMoi)
         {
             var id = EntityValidator.RequireNonEmpty(maHopGame, "Mã hộp game");
             var status = EntityValidator.RequireNonEmpty(tinhTrangMoi, "Tình trạng mới");
@@ -38,12 +38,12 @@ namespace BUS.Services
                 throw new InvalidOperationException(
                     $"Tình trạng hộp game không hợp lệ. Chỉ chấp nhận: {string.Join(", ", BusinessConstants.GameBoxStatus.All)}.");
 
-            TransactionHelper.Execute(unitOfWork, () =>
+            return TransactionHelper.ExecuteAsync(unitOfWork, async () =>
             {
-                var box = unitOfWork.GameBoxes.GetById(id)
+                var box = await unitOfWork.GameBoxes.GetByIdAsync(id)
                     ?? throw new InvalidOperationException($"Không tìm thấy hộp game '{id}'.");
 
-                if (unitOfWork.GameBoxes.IsBeingRented(id))
+                if (await unitOfWork.GameBoxes.IsBeingRentedAsync(id))
                     throw new InvalidOperationException("Không thể đổi tình trạng thủ công khi hộp game đang được cho thuê.");
 
                 if (status == BusinessConstants.GameBoxStatus.DangChoThue)
@@ -54,22 +54,22 @@ namespace BUS.Services
             });
         }
 
-        public void Delete(string maHopGame)
+        public Task DeleteAsync(string maHopGame)
         {
             var id = EntityValidator.RequireNonEmpty(maHopGame, "Mã hộp game");
 
-            TransactionHelper.Execute(unitOfWork, () =>
+            return TransactionHelper.ExecuteAsync(unitOfWork, async () =>
             {
-                var box = unitOfWork.GameBoxes.GetById(id)
+                var box = await unitOfWork.GameBoxes.GetByIdAsync(id)
                     ?? throw new InvalidOperationException($"Không tìm thấy hộp game '{id}'.");
 
-                if (unitOfWork.GameBoxes.IsBeingRented(id))
+                if (await unitOfWork.GameBoxes.IsBeingRentedAsync(id))
                     throw new InvalidOperationException("Không thể xóa hộp game đang được cho thuê.");
 
-                if (unitOfWork.RentalTickets.Any(rt => rt.MaHopGame == id))
+                if (await unitOfWork.RentalTickets.AnyAsync(rt => rt.MaHopGame == id))
                     throw new InvalidOperationException("Không thể xóa hộp game đã phát sinh lịch sử thuê.");
 
-                var boardGame = unitOfWork.BoardGames.GetById(box.MaTuaGame);
+                var boardGame = await unitOfWork.BoardGames.GetByIdAsync(box.MaTuaGame);
                 if (boardGame is not null && boardGame.SoLuong > 0)
                 {
                     boardGame.SoLuong -= 1;

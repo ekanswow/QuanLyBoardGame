@@ -4,11 +4,11 @@ namespace BUS.Interfaces
 {
     public interface IGameCategoryService
     {
-        List<GameCategory> GetAll();
-        GameCategory? GetById(string maTheLoai);
-        List<GameCategory> Search(string? keyword);
-        void Add(GameCategory category);
-        void Update(GameCategory category);
-        void Delete(string maTheLoai);
+        Task<List<GameCategory>> GetAllAsync();
+        Task<GameCategory?> GetByIdAsync(string maTheLoai);
+        Task<List<GameCategory>> SearchAsync(string? keyword);
+        Task AddAsync(GameCategory category);
+        Task UpdateAsync(GameCategory category);
+        Task DeleteAsync(string maTheLoai);
     }
 }
