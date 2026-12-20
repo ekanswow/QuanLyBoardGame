@@ -11,11 +11,11 @@ namespace DAL.Repositories
         {
         }
 
-        public Staff? GetByCredentials(string maNhanVien, string password)
+        public async Task<Staff?> GetByCredentialsAsync(string maNhanVien, string password)
         {
-            return _context.Staffs
-                           .AsNoTracking()
-                           .FirstOrDefault(s => s.MaNhanVien == maNhanVien && s.Password == password);
+            return await _context.Staffs
+                                 .AsNoTracking()
+                                 .FirstOrDefaultAsync(s => s.MaNhanVien == maNhanVien && s.Password == password);
         }
     }
 }

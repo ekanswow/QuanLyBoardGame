@@ -1,7 +1,7 @@
 namespace DAL.Repositories.Interfaces
 {
     /// <summary>
-    /// Unit of Work quản lý toàn bộ Repository và giao dịch (Transaction) trên cùng 1 DbContext
+    /// Unit of Work quản lý toàn bộ Repository và giao dịch (Transaction Async) trên cùng 1 DbContext
     /// </summary>
     public interface IUnitOfWork : IDisposable
     {
@@ -13,9 +13,9 @@ namespace DAL.Repositories.Interfaces
         IImportTicketRepository ImportTickets { get; }
         IRentalTicketRepository RentalTickets { get; }
 
-        int SaveChanges();
-        void BeginTransaction();
-        void CommitTransaction();
-        void RollbackTransaction();
+        Task<int> SaveChangesAsync();
+        Task BeginTransactionAsync();
+        Task CommitTransactionAsync();
+        Task RollbackTransactionAsync();
     }
 }

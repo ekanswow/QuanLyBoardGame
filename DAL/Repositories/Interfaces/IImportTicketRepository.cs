@@ -4,8 +4,8 @@ namespace DAL.Repositories.Interfaces
 {
     public interface IImportTicketRepository : IRepository<ImportTicket>
     {
-        List<ImportTicket> GetAllWithDetails();
-        ImportTicket? GetByIdWithDetails(string maPhieuNhap);
-        List<ImportTicket> GetByBoardGame(string maTuaGame);
+        Task<List<ImportTicket>> GetAllWithDetailsAsync();
+        Task<ImportTicket?> GetByIdWithDetailsAsync(string maPhieuNhap);
+        Task<List<ImportTicket>> GetByBoardGameAsync(string maTuaGame);
     }
 }

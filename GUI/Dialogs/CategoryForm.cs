@@ -13,13 +13,16 @@ public partial class CategoryForm : Form
         DialogActions.SetCode(code, category?.MaTheLoai, "");
         categoryName.Text = category?.TenTheLoai ?? "";
         description.Text = category?.MoTa ?? "";
-        return DialogActions.Show(this, owner, lblError, () =>
+        return DialogActions.Show(this, owner, lblError, async () =>
         {
             var item = new GameCategory
             {
-                MaTheLoai = code.Text.Trim(), TenTheLoai = categoryName.Text.Trim(), MoTa = description.Text.Trim()
+                MaTheLoai = code.Text.Trim(),
+                TenTheLoai = categoryName.Text.Trim(),
+                MoTa = description.Text.Trim()
             };
-            if (category == null) categories.Add(item); else categories.Update(item);
+            if (category == null) await categories.AddAsync(item);
+            else await categories.UpdateAsync(item);
         }, code, categoryName);
     }
 }

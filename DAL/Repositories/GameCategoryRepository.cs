@@ -11,17 +11,17 @@ namespace DAL.Repositories
         {
         }
 
-        public override List<GameCategory> GetAll()
+        public override async Task<List<GameCategory>> GetAllAsync()
         {
-            return _context.GameCategories
-                           .AsNoTracking()
-                           .OrderBy(c => c.MaTheLoai)
-                           .ToList();
+            return await _context.GameCategories
+                                 .AsNoTracking()
+                                 .OrderBy(c => c.MaTheLoai)
+                                 .ToListAsync();
         }
 
-        public bool HasBoardGames(string maTheLoai)
+        public async Task<bool> HasBoardGamesAsync(string maTheLoai)
         {
-            return _context.BoardGames.Any(bg => bg.MaTheLoai == maTheLoai);
+            return await _context.BoardGames.AnyAsync(bg => bg.MaTheLoai == maTheLoai);
         }
     }
 }

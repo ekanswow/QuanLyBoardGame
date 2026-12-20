@@ -11,46 +11,46 @@ namespace DAL.Repositories
         {
         }
 
-        public List<GameBox> GetAllWithBoardGame()
+        public async Task<List<GameBox>> GetAllWithBoardGameAsync()
         {
-            return _context.GameBoxes
-                           .AsNoTracking()
-                           .Include(gb => gb.BoardGame)
-                           .ThenInclude(bg => bg!.GameCategory)
-                           .OrderBy(gb => gb.MaHopGame)
-                           .ToList();
+            return await _context.GameBoxes
+                                 .AsNoTracking()
+                                 .Include(gb => gb.BoardGame)
+                                 .ThenInclude(bg => bg!.GameCategory)
+                                 .OrderBy(gb => gb.MaHopGame)
+                                 .ToListAsync();
         }
 
-        public List<GameBox> GetByBoardGame(string maTuaGame)
+        public async Task<List<GameBox>> GetByBoardGameAsync(string maTuaGame)
         {
-            return _context.GameBoxes
-                           .AsNoTracking()
-                           .Include(gb => gb.BoardGame)
-                           .Where(gb => gb.MaTuaGame == maTuaGame)
-                           .OrderBy(gb => gb.MaHopGame)
-                           .ToList();
+            return await _context.GameBoxes
+                                 .AsNoTracking()
+                                 .Include(gb => gb.BoardGame)
+                                 .Where(gb => gb.MaTuaGame == maTuaGame)
+                                 .OrderBy(gb => gb.MaHopGame)
+                                 .ToListAsync();
         }
 
-        public GameBox? GetByIdWithBoardGame(string maHopGame)
+        public async Task<GameBox?> GetByIdWithBoardGameAsync(string maHopGame)
         {
-            return _context.GameBoxes
-                           .Include(gb => gb.BoardGame)
-                           .FirstOrDefault(gb => gb.MaHopGame == maHopGame);
+            return await _context.GameBoxes
+                                 .Include(gb => gb.BoardGame)
+                                 .FirstOrDefaultAsync(gb => gb.MaHopGame == maHopGame);
         }
 
-        public List<GameBox> GetAvailableBoxes()
+        public async Task<List<GameBox>> GetAvailableBoxesAsync()
         {
-            return _context.GameBoxes
-                           .AsNoTracking()
-                           .Include(gb => gb.BoardGame)
-                           .Where(gb => gb.TinhTrang == "Nguyên vẹn tại quán")
-                           .OrderBy(gb => gb.MaHopGame)
-                           .ToList();
+            return await _context.GameBoxes
+                                 .AsNoTracking()
+                                 .Include(gb => gb.BoardGame)
+                                 .Where(gb => gb.TinhTrang == "Nguyên vẹn tại quán")
+                                 .OrderBy(gb => gb.MaHopGame)
+                                 .ToListAsync();
         }
 
-        public bool IsBeingRented(string maHopGame)
+        public async Task<bool> IsBeingRentedAsync(string maHopGame)
         {
-            return _context.RentalTickets.Any(rt => rt.MaHopGame == maHopGame && rt.TinhTrang == "Đang thuê");
+            return await _context.RentalTickets.AnyAsync(rt => rt.MaHopGame == maHopGame && rt.TinhTrang == "Đang thuê");
         }
     }
 }

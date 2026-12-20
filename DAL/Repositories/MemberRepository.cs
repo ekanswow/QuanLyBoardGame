@@ -11,20 +11,20 @@ namespace DAL.Repositories
         {
         }
 
-        public override List<Member> GetAll()
+        public override async Task<List<Member>> GetAllAsync()
         {
-            return _context.Members
-                           .AsNoTracking()
-                           .OrderBy(m => m.MaTheThanhVien)
-                           .ToList();
+            return await _context.Members
+                                 .AsNoTracking()
+                                 .OrderBy(m => m.MaTheThanhVien)
+                                 .ToListAsync();
         }
 
-        public bool HasRentalTickets(string maTheThanhVien)
+        public async Task<bool> HasRentalTicketsAsync(string maTheThanhVien)
         {
-            return _context.RentalTickets.Any(rt => rt.MaTheThanhVien == maTheThanhVien);
+            return await _context.RentalTickets.AnyAsync(rt => rt.MaTheThanhVien == maTheThanhVien);
         }
 
-        public List<Member> Search(string? keyword, string? hangThe = null)
+        public async Task<List<Member>> SearchAsync(string? keyword, string? hangThe = null)
         {
             var query = _context.Members.AsNoTracking().AsQueryable();
 
@@ -41,7 +41,7 @@ namespace DAL.Repositories
                 query = query.Where(m => m.HangThe == hangThe);
             }
 
-            return query.OrderBy(m => m.MaTheThanhVien).ToList();
+            return await query.OrderBy(m => m.MaTheThanhVien).ToListAsync();
         }
     }
 }

@@ -7,7 +7,7 @@ public partial class DeleteForm : Form
         InitializeComponent();
     }
 
-    internal bool Confirm(Form owner, string title, Action remove)
+    internal bool Confirm(Form owner, string title, Func<Task> remove)
     {
         lblQuestion.Text = $"Bạn muốn xóa {title}?";
         return DialogActions.Show(this, owner, lblError, remove);

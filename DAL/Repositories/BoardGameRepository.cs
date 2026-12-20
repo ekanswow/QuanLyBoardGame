@@ -11,38 +11,38 @@ namespace DAL.Repositories
         {
         }
 
-        public List<BoardGame> GetAllWithDetails()
+        public async Task<List<BoardGame>> GetAllWithDetailsAsync()
         {
-            return _context.BoardGames
-                           .AsNoTracking()
-                           .Include(bg => bg.GameCategory)
-                           .Include(bg => bg.GameBoxes)
-                           .OrderBy(bg => bg.MaTuaGame)
-                           .ToList();
+            return await _context.BoardGames
+                                 .AsNoTracking()
+                                 .Include(bg => bg.GameCategory)
+                                 .Include(bg => bg.GameBoxes)
+                                 .OrderBy(bg => bg.MaTuaGame)
+                                 .ToListAsync();
         }
 
-        public List<BoardGame> GetByCategory(string maTheLoai)
+        public async Task<List<BoardGame>> GetByCategoryAsync(string maTheLoai)
         {
-            return _context.BoardGames
-                           .AsNoTracking()
-                           .Include(bg => bg.GameCategory)
-                           .Include(bg => bg.GameBoxes)
-                           .Where(bg => bg.MaTheLoai == maTheLoai)
-                           .OrderBy(bg => bg.MaTuaGame)
-                           .ToList();
+            return await _context.BoardGames
+                                 .AsNoTracking()
+                                 .Include(bg => bg.GameCategory)
+                                 .Include(bg => bg.GameBoxes)
+                                 .Where(bg => bg.MaTheLoai == maTheLoai)
+                                 .OrderBy(bg => bg.MaTuaGame)
+                                 .ToListAsync();
         }
 
-        public BoardGame? GetByIdWithDetails(string maTuaGame)
+        public async Task<BoardGame?> GetByIdWithDetailsAsync(string maTuaGame)
         {
-            return _context.BoardGames
-                           .Include(bg => bg.GameCategory)
-                           .Include(bg => bg.GameBoxes)
-                           .FirstOrDefault(bg => bg.MaTuaGame == maTuaGame);
+            return await _context.BoardGames
+                                 .Include(bg => bg.GameCategory)
+                                 .Include(bg => bg.GameBoxes)
+                                 .FirstOrDefaultAsync(bg => bg.MaTuaGame == maTuaGame);
         }
 
-        public bool HasGameBoxes(string maTuaGame)
+        public async Task<bool> HasGameBoxesAsync(string maTuaGame)
         {
-            return _context.GameBoxes.Any(gb => gb.MaTuaGame == maTuaGame);
+            return await _context.GameBoxes.AnyAsync(gb => gb.MaTuaGame == maTuaGame);
         }
     }
 }

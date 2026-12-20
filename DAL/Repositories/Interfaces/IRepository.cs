@@ -3,15 +3,15 @@ using System.Linq.Expressions;
 namespace DAL.Repositories.Interfaces
 {
     /// <summary>
-    /// Generic Repository Interface chuẩn cho toàn bộ tầng DAL
+    /// Generic Repository Interface (Async) chuẩn cho toàn bộ tầng DAL
     /// </summary>
     public interface IRepository<T> where T : class
     {
-        List<T> GetAll();
-        T? GetById(object id);
-        List<T> Find(Expression<Func<T, bool>> predicate);
-        bool Any(Expression<Func<T, bool>> predicate);
-        int Count(Expression<Func<T, bool>> predicate);
+        Task<List<T>> GetAllAsync();
+        Task<T?> GetByIdAsync(object id);
+        Task<List<T>> FindAsync(Expression<Func<T, bool>> predicate);
+        Task<bool> AnyAsync(Expression<Func<T, bool>> predicate);
+        Task<int> CountAsync(Expression<Func<T, bool>> predicate);
         void Add(T entity);
         void AddRange(IEnumerable<T> entities);
         void Update(T entity);

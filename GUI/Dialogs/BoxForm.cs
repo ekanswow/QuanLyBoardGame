@@ -11,6 +11,6 @@ public partial class BoxForm : Form
     {
         lblDescription.Text = $"{box.MaHopGame}   ·   {box.BoardGame!.TenTuaGame}";
         status.Populate(DialogActions.Conditions(), box.TinhTrang);
-        return DialogActions.Show(this, owner, lblError, () => boxes.UpdateStatus(box.MaHopGame, status.Key()));
+        return DialogActions.Show(this, owner, lblError, () => boxes.UpdateStatusAsync(box.MaHopGame, status.Key()));
     }
 }

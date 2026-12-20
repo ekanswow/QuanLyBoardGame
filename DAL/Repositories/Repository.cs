@@ -16,29 +16,29 @@ namespace DAL.Repositories
             _dbSet = context.Set<T>();
         }
 
-        public virtual List<T> GetAll()
+        public virtual async Task<List<T>> GetAllAsync()
         {
-            return _dbSet.AsNoTracking().ToList();
+            return await _dbSet.AsNoTracking().ToListAsync();
         }
 
-        public virtual T? GetById(object id)
+        public virtual async Task<T?> GetByIdAsync(object id)
         {
-            return _dbSet.Find(id);
+            return await _dbSet.FindAsync(id);
         }
 
-        public virtual List<T> Find(Expression<Func<T, bool>> predicate)
+        public virtual async Task<List<T>> FindAsync(Expression<Func<T, bool>> predicate)
         {
-            return _dbSet.AsNoTracking().Where(predicate).ToList();
+            return await _dbSet.AsNoTracking().Where(predicate).ToListAsync();
         }
 
-        public virtual bool Any(Expression<Func<T, bool>> predicate)
+        public virtual async Task<bool> AnyAsync(Expression<Func<T, bool>> predicate)
         {
-            return _dbSet.Any(predicate);
+            return await _dbSet.AnyAsync(predicate);
         }
 
-        public virtual int Count(Expression<Func<T, bool>> predicate)
+        public virtual async Task<int> CountAsync(Expression<Func<T, bool>> predicate)
         {
-            return _dbSet.Count(predicate);
+            return await _dbSet.CountAsync(predicate);
         }
 
         public virtual void Add(T entity)

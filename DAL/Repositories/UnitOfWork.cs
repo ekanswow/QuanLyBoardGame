@@ -37,48 +37,60 @@ namespace DAL.Repositories
             RentalTickets = rentalTickets;
         }
 
-        public int SaveChanges()
+        public async Task<int> SaveChangesAsync()
         {
-            return _context.SaveChanges();
+            return await _context.SaveChangesAsync();
         }
 
-        public void BeginTransaction()
+        public async Task BeginTransactionAsync()
         {
             if (_currentTransaction == null)
             {
-                _currentTransaction = _context.Database.BeginTransaction();
+                _currentTransaction = await _context.Database.BeginTransactionAsync();
             }
         }
 
-        public void CommitTransaction()
+        public async Task CommitTransactionAsync()
         {
             try
             {
-                _context.SaveChanges();
-                _currentTransaction?.Commit();
+                await _context.SaveChangesAsync();
+                if (_currentTransaction != null)
+                {
+                    await _currentTransaction.CommitAsync();
+                }
             }
             catch
             {
-                RollbackTransaction();
+                await RollbackTransactionAsync();
                 throw;
             }
             finally
             {
-                _currentTransaction?.Dispose();
-                _currentTransaction = null;
+                if (_currentTransaction != null)
+                {
+                    await _currentTransaction.DisposeAsync();
+                    _currentTransaction = null;
+                }
             }
         }
 
-        public void RollbackTransaction()
+        public async Task RollbackTransactionAsync()
         {
             try
             {
-                _currentTransaction?.Rollback();
+                if (_currentTransaction != null)
+                {
+                    await _currentTransaction.RollbackAsync();
+                }
             }
             finally
             {
-                _currentTransaction?.Dispose();
-                _currentTransaction = null;
+                if (_currentTransaction != null)
+                {
+                    await _currentTransaction.DisposeAsync();
+                    _currentTransaction = null;
+                }
             }
         }
 

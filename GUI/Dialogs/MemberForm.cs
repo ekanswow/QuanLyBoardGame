@@ -7,21 +7,24 @@ public partial class MemberForm : Form
         InitializeComponent();
     }
 
-    internal bool Edit(Form owner, IMemberService members, Member? member)
+    internal bool Edit(Form owner, IMemberService members, IEnumerable<string> existingIds, Member? member)
     {
         if (member != null) Text = lblTitle.Text = "Sửa hội viên";
-        DialogActions.SetCode(memberId, member?.MaTheThanhVien, NextId("HV", members.GetAll().Select(m => m.MaTheThanhVien)));
+        DialogActions.SetCode(memberId, member?.MaTheThanhVien, NextId("HV", existingIds));
         tier.Populate(MemberTier.All.Select(Choice.Of), member?.HangThe ?? MemberTier.Thuong);
         fullName.Text = member?.HoTen ?? "";
         phone.Text = member?.SoDienThoai ?? "";
-        return DialogActions.Show(this, owner, lblError, () =>
+        return DialogActions.Show(this, owner, lblError, async () =>
         {
             var item = new Member
             {
-                MaTheThanhVien = memberId.Text.Trim(), HoTen = fullName.Text.Trim(),
-                HangThe = tier.Key(), SoDienThoai = phone.Text.Trim()
+                MaTheThanhVien = memberId.Text.Trim(),
+                HoTen = fullName.Text.Trim(),
+                HangThe = tier.Key(),
+                SoDienThoai = phone.Text.Trim()
             };
-            if (member == null) members.Add(item); else members.Update(item);
+            if (member == null) await members.AddAsync(item);
+            else await members.UpdateAsync(item);
         }, memberId, fullName, phone);
     }
 }

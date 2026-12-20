@@ -8,6 +8,7 @@ public partial class MainForm : Form
     private readonly System.Windows.Forms.Timer dismiss = new() { Interval = 3200 };
     private Page current;
     private UserControl? activeView;
+    private bool isNavigating;
     internal bool SignedOut { get; private set; }
 
     public MainForm()
@@ -33,26 +34,25 @@ public partial class MainForm : Form
         toast.Click += (_, _) => toast.Hide();
         dismiss.Tick += (_, _) => { toast.Hide(); dismiss.Stop(); };
         foreach (var (button, page) in MenuItems())
-            button.Click += (_, _) => Navigate(page);
+            button.Click += async (_, _) => await NavigateAsync(page);
         ConfigureCompactMenu();
         var area = Screen.PrimaryScreen!.WorkingArea;
         MinimumSize = new Size(Math.Min(area.Width, MinimumSize.Width), Math.Min(area.Height, MinimumSize.Height));
         ClientSize = new Size(Math.Min(area.Width - P(22), ClientSize.Width), Math.Min(area.Height - P(48), ClientSize.Height));
         dashboard.Connect(this, staff);
         activeView = dashboard;
-        Navigate(Page.Home);
+        Shown += async (_, _) => await NavigateAsync(Page.Home);
     }
 
     private (ActionButton Button, Page Page)[] MenuItems() =>
     [
-        (btnHome,Page.Home), (btnRentals,Page.Rentals), (btnMembers,Page.Members),
-        (btnGames,Page.Games), (btnBoxes,Page.Boxes), (btnCategories,Page.Categories),
-        (btnImports,Page.Imports), (btnTop,Page.Top), (btnOverdue,Page.Overdue)
+        (btnHome, Page.Home), (btnRentals, Page.Rentals), (btnMembers, Page.Members),
+        (btnGames, Page.Games), (btnBoxes, Page.Boxes), (btnCategories, Page.Categories),
+        (btnImports, Page.Imports), (btnTop, Page.Top), (btnOverdue, Page.Overdue)
     ];
 
     private void ConfigureCompactMenu()
     {
-        // Lấy vị trí từ Designer, chỉ co khoảng cách khi chiều cao không đủ.
         var items = nav.Controls.Cast<Control>().Where(c => c != account && c != brand && c != lblSession)
             .Select(c => (Control: c, c.Top, c.Height)).ToArray();
         int start = brand.Bottom;
@@ -78,33 +78,49 @@ public partial class MainForm : Form
         Close();
     }
 
-    internal void Navigate(Page page, string filter = "", string search = "")
+    internal async Task NavigateAsync(Page page, string filter = "", string search = "")
     {
-        current = page;
-        toast.Hide();
-        foreach (var (button, destination) in MenuItems())
+        if (isNavigating) return;
+        isNavigating = true;
+        try
         {
-            button.BackColor = page == destination ? Lime : Color.Transparent;
-            button.ForeColor = page == destination ? Deep : Hex("DFEFE9");
-        }
-        int count = cafe.Reports.GetOverdueRentals().Count;
-        btnOverdue.Badge = count > 0 ? count.ToString() : null;
-        btnOverdue.Invalidate();
+            current = page;
+            toast.Hide();
+            foreach (var (button, destination) in MenuItems())
+            {
+                button.BackColor = page == destination ? Lime : Color.Transparent;
+                button.ForeColor = page == destination ? Deep : Hex("DFEFE9");
+            }
+            int count = (await cafe.Reports.GetOverdueRentalsAsync()).Count;
+            btnOverdue.Badge = count > 0 ? count.ToString() : null;
+            btnOverdue.Invalidate();
 
-        content.SuspendLayout();
-        if (activeView != null)
-        {
-            content.Controls.Remove(activeView);
-            if (activeView != dashboard) activeView.Dispose();
+            content.SuspendLayout();
+            if (activeView != null)
+            {
+                content.Controls.Remove(activeView);
+                if (activeView != dashboard) activeView.Dispose();
+            }
+            if (page == Page.Home)
+            {
+                activeView = dashboard;
+                content.Controls.Add(dashboard);
+                await dashboard.RefreshDataAsync(cafe);
+            }
+            else
+            {
+                await ListPageAsync(page, filter, search);
+            }
+            content.ResumeLayout(true);
         }
-        if (page == Page.Home)
+        catch (Exception ex)
         {
-            activeView = dashboard;
-            content.Controls.Add(dashboard);
-            dashboard.RefreshData(cafe);
+            MessageBox.Show(this, $"Lỗi tải dữ liệu: {ex.Message}", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
-        else ListPage(page, filter, search);
-        content.ResumeLayout(true);
+        finally
+        {
+            isNavigating = false;
+        }
     }
 
     private void Notify(string message)
@@ -120,7 +136,6 @@ public partial class MainForm : Form
 
     private void toast_Click(object sender, EventArgs e)
     {
-
     }
 }
 

@@ -4,7 +4,9 @@ global using static BUS.Constants.BusinessConstants;
 global using static GUI.Ui;
 using System.Globalization;
 using BUS;
-using DAL.Repositories.Interfaces;
+using DAL;
+using DAL.Data;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace GUI;
@@ -16,12 +18,33 @@ internal static class Program
     {
         ApplicationConfiguration.Initialize();
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("vi-VN");
+
         using var services = Configure();
+
+        // Tự động áp dụng Migration Code First để đảm bảo CSDL MySQL luôn sẵn sàng
+        try
+        {
+            using var scope = services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<BoardGameContext>();
+            db.Database.Migrate();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                $"Không thể kết nối CSDL MySQL.\nHãy kiểm tra dịch vụ MySQL và chuỗi kết nối trong GUI/App.config.\n\nChi tiết: {ex.Message}",
+                "Lỗi kết nối CSDL",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+            return;
+        }
+
         using var login = new LoginForm(services.GetRequiredService<IStaffService>());
         login.SignedIn += staff =>
         {
             login.Hide();
-            using var main = new MainForm(services.GetRequiredService<Cafe>(), staff);
+            using var sessionScope = services.CreateScope();
+            var cafe = sessionScope.ServiceProvider.GetRequiredService<Cafe>();
+            using var main = new MainForm(cafe, staff);
             main.ShowDialog();
             if (main.SignedOut) login.ResetLogin();
             else login.Close();
@@ -32,15 +55,25 @@ internal static class Program
     internal static ServiceProvider Configure()
     {
         var services = new ServiceCollection();
-        // Một phiên cho một lần chạy thử. Không khởi tạo DbContext hoặc truy cập MySQL.
-        services.AddSingleton<DemoStore>();
-        services.AddSingleton<IUnitOfWork>(p => p.GetRequiredService<DemoStore>());
+
+        // Đăng ký tầng DAL (EF Core Code First + MySQL + Repositories + UnitOfWork)
+        services.AddDataAccessLayer();
+
+        // Đăng ký tầng BUS (Các Service nghiệp vụ + Transaction + Validation)
         services.AddBusinessLayer();
+
+        // Gom các Service để truyền vào MainForm qua DI
         services.AddScoped<Cafe>();
+
         return services.BuildServiceProvider();
     }
 }
 
-internal sealed record Cafe(IGameCategoryService Categories, IBoardGameService Games,
-    IGameBoxService Boxes, IMemberService Members, IImportTicketService Imports,
-    IRentalService Rentals, IReportService Reports, DemoStore Demo);
+internal sealed record Cafe(
+    IGameCategoryService Categories,
+    IBoardGameService Games,
+    IGameBoxService Boxes,
+    IMemberService Members,
+    IImportTicketService Imports,
+    IRentalService Rentals,
+    IReportService Reports);

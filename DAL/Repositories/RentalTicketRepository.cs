@@ -12,48 +12,48 @@ namespace DAL.Repositories
         {
         }
 
-        public List<RentalTicket> GetAllWithDetails()
+        public async Task<List<RentalTicket>> GetAllWithDetailsAsync()
         {
-            return _context.RentalTickets
-                           .AsNoTracking()
-                           .Include(rt => rt.GameBox)
-                           .ThenInclude(gb => gb!.BoardGame)
-                           .Include(rt => rt.Member)
-                           .Include(rt => rt.Staff)
-                           .OrderByDescending(rt => rt.NgayThue)
-                           .ToList();
+            return await _context.RentalTickets
+                                 .AsNoTracking()
+                                 .Include(rt => rt.GameBox)
+                                 .ThenInclude(gb => gb!.BoardGame)
+                                 .Include(rt => rt.Member)
+                                 .Include(rt => rt.Staff)
+                                 .OrderByDescending(rt => rt.NgayThue)
+                                 .ToListAsync();
         }
 
-        public RentalTicket? GetByIdWithDetails(string maPhieuThue)
+        public async Task<RentalTicket?> GetByIdWithDetailsAsync(string maPhieuThue)
         {
-            return _context.RentalTickets
-                           .Include(rt => rt.GameBox)
-                           .ThenInclude(gb => gb!.BoardGame)
-                           .Include(rt => rt.Member)
-                           .Include(rt => rt.Staff)
-                           .FirstOrDefault(rt => rt.MaPhieuThue == maPhieuThue);
+            return await _context.RentalTickets
+                                 .Include(rt => rt.GameBox)
+                                 .ThenInclude(gb => gb!.BoardGame)
+                                 .Include(rt => rt.Member)
+                                 .Include(rt => rt.Staff)
+                                 .FirstOrDefaultAsync(rt => rt.MaPhieuThue == maPhieuThue);
         }
 
-        public List<RentalTicket> GetByStatus(string tinhTrang)
+        public async Task<List<RentalTicket>> GetByStatusAsync(string tinhTrang)
         {
-            return _context.RentalTickets
-                           .AsNoTracking()
-                           .Include(rt => rt.GameBox)
-                           .ThenInclude(gb => gb!.BoardGame)
-                           .Include(rt => rt.Member)
-                           .Include(rt => rt.Staff)
-                           .Where(rt => rt.TinhTrang == tinhTrang)
-                           .OrderByDescending(rt => rt.NgayThue)
-                           .ToList();
+            return await _context.RentalTickets
+                                 .AsNoTracking()
+                                 .Include(rt => rt.GameBox)
+                                 .ThenInclude(gb => gb!.BoardGame)
+                                 .Include(rt => rt.Member)
+                                 .Include(rt => rt.Staff)
+                                 .Where(rt => rt.TinhTrang == tinhTrang)
+                                 .OrderByDescending(rt => rt.NgayThue)
+                                 .ToListAsync();
         }
 
-        public int CountActiveRentals(string maTheThanhVien)
+        public async Task<int> CountActiveRentalsAsync(string maTheThanhVien)
         {
-            return _context.RentalTickets
-                           .Count(rt => rt.MaTheThanhVien == maTheThanhVien && rt.TinhTrang == "Đang thuê");
+            return await _context.RentalTickets
+                                 .CountAsync(rt => rt.MaTheThanhVien == maTheThanhVien && rt.TinhTrang == "Đang thuê");
         }
 
-        public List<TopBoardGameDTO> GetTopRentedBoardGames(int topCount, int? month = null, int? year = null)
+        public async Task<List<TopBoardGameDTO>> GetTopRentedBoardGamesAsync(int topCount, int? month = null, int? year = null)
         {
             var query = _context.RentalTickets
                                 .AsNoTracking()
@@ -72,7 +72,7 @@ namespace DAL.Repositories
                 query = query.Where(rt => rt.NgayThue.Year == year.Value);
             }
 
-            return query.GroupBy(rt => new
+            return await query.GroupBy(rt => new
                         {
                             rt.GameBox!.BoardGame!.MaTuaGame,
                             rt.GameBox.BoardGame.TenTuaGame,
@@ -91,10 +91,10 @@ namespace DAL.Repositories
                         })
                         .OrderByDescending(x => x.SoLuotThue)
                         .Take(topCount > 0 ? topCount : 5)
-                        .ToList();
+                        .ToListAsync();
         }
 
-        public List<OverdueMemberDTO> GetOverdueRentals(string? maTheThanhVien = null, string? hangThe = null)
+        public async Task<List<OverdueMemberDTO>> GetOverdueRentalsAsync(string? maTheThanhVien = null, string? hangThe = null)
         {
             DateTime now = DateTime.Now;
 
@@ -116,8 +116,9 @@ namespace DAL.Repositories
                 query = query.Where(rt => rt.Member != null && rt.Member.HangThe == hangThe);
             }
 
-            return query.ToList()
-                        .Select(rt => new OverdueMemberDTO
+            var list = await query.ToListAsync();
+
+            return list.Select(rt => new OverdueMemberDTO
                         {
                             MaPhieuThue = rt.MaPhieuThue,
                             MaTheThanhVien = rt.MaTheThanhVien,

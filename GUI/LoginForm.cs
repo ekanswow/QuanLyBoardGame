@@ -15,12 +15,12 @@ public partial class LoginForm : Form
         auth = service;
         var area = Screen.PrimaryScreen!.WorkingArea;
         int before = ClientSize.Height;
-        ClientSize = new Size(Math.Min(ClientSize.Width, area.Width-P(24)), Math.Min(before,area.Height-P(48)));
+        ClientSize = new Size(Math.Min(ClientSize.Width, area.Width - P(24)), Math.Min(before, area.Height - P(48)));
         loginPanel.Top += (ClientSize.Height - before) / 2;
-        Shown += (_,_) => employeeId.Focus();
+        Shown += (_, _) => employeeId.Focus();
     }
 
-    private void Login_Click(object? sender, EventArgs e)
+    private async void Login_Click(object? sender, EventArgs e)
     {
         if (auth == null) return;
         if (string.IsNullOrWhiteSpace(employeeId.Text) || string.IsNullOrWhiteSpace(password.Text))
@@ -29,15 +29,28 @@ public partial class LoginForm : Form
             (string.IsNullOrWhiteSpace(employeeId.Text) ? employeeId : password).Focus();
             return;
         }
-        var staff = auth.Authenticate(employeeId.Text, password.Text);
-        if (staff == null)
+
+        try
         {
-            lblError.Text = "Mã nhân viên hoặc mật khẩu chưa đúng.";
-            password.SelectAll();
-            password.Focus();
-            return;
+            btnLogin.Enabled = false;
+            var staff = await auth.AuthenticateAsync(employeeId.Text, password.Text);
+            if (staff == null)
+            {
+                lblError.Text = "Mã nhân viên hoặc mật khẩu chưa đúng.";
+                password.SelectAll();
+                password.Focus();
+                return;
+            }
+            SignedIn?.Invoke(staff);
         }
-        SignedIn?.Invoke(staff);
+        catch (Exception ex)
+        {
+            lblError.Text = ex.Message;
+        }
+        finally
+        {
+            btnLogin.Enabled = true;
+        }
     }
 
     private void ClearError(object? sender, EventArgs e) => lblError.Text = "";

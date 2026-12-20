@@ -17,7 +17,7 @@ public partial class ReturnForm : Form
         due.Text = ticket.HanTra.ToString("dd/MM/yyyy");
         status.Populate(DialogActions.Conditions());
         lblDate.Text = $"Ngày trả thực tế    {DateTime.Today:dd/MM/yyyy}";
-        return DialogActions.Show(this, owner, lblError, () =>
-            rentals.ReturnGameBox(ticket.MaPhieuThue, status.Key() == GameBoxStatus.Hong));
+        return DialogActions.Show(this, owner, lblError, async () =>
+            await rentals.ReturnGameBoxAsync(ticket.MaPhieuThue, status.Key() == GameBoxStatus.Hong));
     }
 }

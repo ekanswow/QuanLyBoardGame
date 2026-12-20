@@ -11,33 +11,33 @@ namespace DAL.Repositories
         {
         }
 
-        public List<ImportTicket> GetAllWithDetails()
+        public async Task<List<ImportTicket>> GetAllWithDetailsAsync()
         {
-            return _context.ImportTickets
-                           .AsNoTracking()
-                           .Include(it => it.BoardGame)
-                           .Include(it => it.Staff)
-                           .OrderByDescending(it => it.NgayNhap)
-                           .ToList();
+            return await _context.ImportTickets
+                                 .AsNoTracking()
+                                 .Include(it => it.BoardGame)
+                                 .Include(it => it.Staff)
+                                 .OrderByDescending(it => it.NgayNhap)
+                                 .ToListAsync();
         }
 
-        public ImportTicket? GetByIdWithDetails(string maPhieuNhap)
+        public async Task<ImportTicket?> GetByIdWithDetailsAsync(string maPhieuNhap)
         {
-            return _context.ImportTickets
-                           .Include(it => it.BoardGame)
-                           .Include(it => it.Staff)
-                           .FirstOrDefault(it => it.MaPhieuNhap == maPhieuNhap);
+            return await _context.ImportTickets
+                                 .Include(it => it.BoardGame)
+                                 .Include(it => it.Staff)
+                                 .FirstOrDefaultAsync(it => it.MaPhieuNhap == maPhieuNhap);
         }
 
-        public List<ImportTicket> GetByBoardGame(string maTuaGame)
+        public async Task<List<ImportTicket>> GetByBoardGameAsync(string maTuaGame)
         {
-            return _context.ImportTickets
-                           .AsNoTracking()
-                           .Include(it => it.BoardGame)
-                           .Include(it => it.Staff)
-                           .Where(it => it.MaTuaGame == maTuaGame)
-                           .OrderByDescending(it => it.NgayNhap)
-                           .ToList();
+            return await _context.ImportTickets
+                                 .AsNoTracking()
+                                 .Include(it => it.BoardGame)
+                                 .Include(it => it.Staff)
+                                 .Where(it => it.MaTuaGame == maTuaGame)
+                                 .OrderByDescending(it => it.NgayNhap)
+                                 .ToListAsync();
         }
     }
 }
