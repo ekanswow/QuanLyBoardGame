@@ -21,11 +21,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Bản GUI chạy trong bộ nhớ, không sao chép chuỗi kết nối vào bản phát hành. -->
-    <None Remove="App.config" />
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="..\BUS\BUS.csproj" />
     <ProjectReference Include="..\DAL\DAL.csproj" />
   </ItemGroup>
