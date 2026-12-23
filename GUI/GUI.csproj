@@ -5,20 +5,10 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <UseWindowsForms>true</UseWindowsForms>
-    <ApplicationHighDpiMode>SystemAware</ApplicationHighDpiMode>
-    <Product>DiceHub</Product>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>GUI</RootNamespace>
     <AssemblyName>GUI</AssemblyName>
   </PropertyGroup>
-
-  <ItemGroup>
-    <Compile Update="LoginForm.cs;MainForm.cs;Dialogs\*Form.cs" SubType="Form" />
-    <Compile Update="Views\*View.cs" SubType="UserControl" />
-    <Compile Update="MainForm.Lists.cs;MainForm.Editors.cs" DependentUpon="MainForm.cs" SubType="Code" />
-    <Compile Update="**\*.Designer.cs" DependentUpon="$([System.IO.Path]::GetFileNameWithoutExtension('%(Filename)')).cs" />
-    <EmbeddedResource Update="**\*.resx" DependentUpon="%(Filename).cs" />
-  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\BUS\BUS.csproj" />

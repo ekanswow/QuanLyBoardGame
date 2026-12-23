@@ -1,79 +1,75 @@
-global using BUS.Interfaces;
-global using DAL.Entities;
-global using static BUS.Constants.BusinessConstants;
-global using static GUI.Ui;
 using System.Globalization;
 using BUS;
+using BUS.Interfaces;
 using DAL;
 using DAL.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace GUI;
-
-internal static class Program
+namespace GUI
 {
-    [STAThread]
-    static void Main()
+    internal static class Program
     {
-        ApplicationConfiguration.Initialize();
-        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("vi-VN");
-
-        using var services = Configure();
-
-        // Tự động áp dụng Migration Code First để đảm bảo CSDL MySQL luôn sẵn sàng
-        try
+        [STAThread]
+        static void Main()
         {
-            using var scope = services.CreateScope();
-            var db = scope.ServiceProvider.GetRequiredService<BoardGameContext>();
-            db.Database.Migrate();
+            ApplicationConfiguration.Initialize();
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("vi-VN");
+
+            // 1. Cấu hình Dependency Injection (DI) Container
+            var services = new ServiceCollection();
+            services.AddDataAccessLayer();   // Đăng ký DAL (DbContext, 7 Repositories, UnitOfWork)
+            services.AddBusinessLayer();     // Đăng ký BUS (8 Services nghiệp vụ)
+
+            using var provider = services.BuildServiceProvider();
+
+            // 2. Tự động chạy Migration Code First cập nhật CSDL MySQL
+            try
+            {
+                using var scope = provider.CreateScope();
+                var db = scope.ServiceProvider.GetRequiredService<BoardGameContext>();
+                db.Database.Migrate();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Không thể kết nối CSDL MySQL.\nHãy kiểm tra MySQL và chuỗi kết nối trong GUI/App.config.\n\nChi tiết: " + ex.Message,
+                    "Lỗi kết nối CSDL",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+                return;
+            }
+
+            // 3. Vòng lặp Đăng nhập -> Màn hình chính (cho phép Đăng xuất quay lại Đăng nhập)
+            while (true)
+            {
+                using var loginScope = provider.CreateScope();
+                var staffService = loginScope.ServiceProvider.GetRequiredService<IStaffService>();
+
+                using var loginForm = new FormDangNhap(staffService);
+                if (loginForm.ShowDialog() == DialogResult.OK && loginForm.CurrentStaff != null)
+                {
+                    using var mainScope = provider.CreateScope();
+                    var mainForm = new FormMain(
+                        loginForm.CurrentStaff,
+                        mainScope.ServiceProvider.GetRequiredService<IGameCategoryService>(),
+                        mainScope.ServiceProvider.GetRequiredService<IBoardGameService>(),
+                        mainScope.ServiceProvider.GetRequiredService<IGameBoxService>(),
+                        mainScope.ServiceProvider.GetRequiredService<IImportTicketService>(),
+                        mainScope.ServiceProvider.GetRequiredService<IMemberService>(),
+                        mainScope.ServiceProvider.GetRequiredService<IRentalService>(),
+                        mainScope.ServiceProvider.GetRequiredService<IReportService>());
+
+                    Application.Run(mainForm);
+
+                    if (!mainForm.IsLoggedOut)
+                        break;
+                }
+                else
+                {
+                    break;
+                }
+            }
         }
-        catch (Exception ex)
-        {
-            MessageBox.Show(
-                $"Không thể kết nối CSDL MySQL.\nHãy kiểm tra dịch vụ MySQL và chuỗi kết nối trong GUI/App.config.\n\nChi tiết: {ex.Message}",
-                "Lỗi kết nối CSDL",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Error);
-            return;
-        }
-
-        using var login = new LoginForm(services.GetRequiredService<IStaffService>());
-        login.SignedIn += staff =>
-        {
-            login.Hide();
-            using var sessionScope = services.CreateScope();
-            var cafe = sessionScope.ServiceProvider.GetRequiredService<Cafe>();
-            using var main = new MainForm(cafe, staff);
-            main.ShowDialog();
-            if (main.SignedOut) login.ResetLogin();
-            else login.Close();
-        };
-        Application.Run(login);
-    }
-
-    internal static ServiceProvider Configure()
-    {
-        var services = new ServiceCollection();
-
-        // Đăng ký tầng DAL (EF Core Code First + MySQL + Repositories + UnitOfWork)
-        services.AddDataAccessLayer();
-
-        // Đăng ký tầng BUS (Các Service nghiệp vụ + Transaction + Validation)
-        services.AddBusinessLayer();
-
-        // Gom các Service để truyền vào MainForm qua DI
-        services.AddScoped<Cafe>();
-
-        return services.BuildServiceProvider();
     }
 }
-
-internal sealed record Cafe(
-    IGameCategoryService Categories,
-    IBoardGameService Games,
-    IGameBoxService Boxes,
-    IMemberService Members,
-    IImportTicketService Imports,
-    IRentalService Rentals,
-    IReportService Reports);
