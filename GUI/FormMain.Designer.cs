@@ -257,7 +257,7 @@ namespace GUI
             {
                 BackColor = Color.FromArgb(20, 52, 39),
                 Dock = DockStyle.Left,
-                Width = 225,
+                Width = 250,
                 Padding = new Padding(8, 12, 8, 12)
             };
             var flowMenu = new FlowLayoutPanel
@@ -283,12 +283,13 @@ namespace GUI
                 var btn = new Button
                 {
                     Text = menuTitles[i],
+                    UseMnemonic = false,
                     TextAlign = ContentAlignment.MiddleLeft,
                     FlatStyle = FlatStyle.Flat,
                     Font = new Font("Segoe UI", 10F, FontStyle.Bold),
                     ForeColor = Color.FromArgb(220, 252, 231),
                     BackColor = Color.Transparent,
-                    Size = new Size(206, 44),
+                    Size = new Size(232, 44),
                     Margin = new Padding(0, 0, 0, 6),
                     Cursor = Cursors.Hand,
                     UseVisualStyleBackColor = false
